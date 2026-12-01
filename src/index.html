@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src file:; style-src 'self'; script-src 'self'">
+<title>SoundBoard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>SoundBoard</h1>
+    <div class="bar-actions">
+      <button type="button" class="btn ghost" id="stopAll" title="Stop all sounds (Esc)">Stop all</button>
+      <button type="button" class="btn primary" id="add">Add sound</button>
+    </div>
+  </header>
+
+  <main>
+    <ul class="grid" id="grid" aria-label="Sounds"></ul>
+    <section class="empty" id="empty" hidden>
+      <p class="empty-title">No sounds yet</p>
+      <p class="empty-text">Add an MP3, then give it a hotkey. Hotkeys work even when SoundBoard is in the background.</p>
+      <button type="button" class="btn primary" id="addEmpty">Add sound</button>
+    </section>
+  </main>
+
+  <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+
+  <dialog id="keyDlg" aria-labelledby="keyTitle">
+    <p class="dlg-title" id="keyTitle">Set hotkey</p>
+    <p class="dlg-text">Press the key combination for <b id="keyFor"></b>.</p>
+    <div class="key-preview" id="keyPreview">Waiting for keys…</div>
+    <p class="dlg-hint">Use a modifier (Ctrl, Alt, Shift) with a key, or a function key like F5.</p>
+    <div class="dlg-actions">
+      <button type="button" class="btn ghost" id="keyClear">Remove hotkey</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="keyCancel">Cancel</button>
+      <button type="button" class="btn primary" id="keySave" disabled>Save</button>
+    </div>
+  </dialog>
+
+  <template id="tileTpl">
+    <li class="tile">
+      <button type="button" class="tile-play">
+        <span class="tile-name"></span>
+        <span class="tile-key"></span>
+        <span class="tile-progress"><i></i></span>
+      </button>
+      <div class="tile-tools">
+        <button type="button" class="icon" data-act="hotkey" title="Set hotkey"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M7 10h1M11 10h1M15 10h1M7 14h10"/></svg></button>
+        <button type="button" class="icon" data-act="rename" title="Rename"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+        <button type="button" class="icon" data-act="replace" title="Replace MP3"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></button>
+        <button type="button" class="icon danger" data-act="remove" title="Remove"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 11v6M14 11v6M7 7l1 13h8l1-13M9 7V4h6v3"/></svg></button>
+      </div>
+    </li>
+  </template>
+  <script src="renderer.js"></script>
+</body>
+</html>
