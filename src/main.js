@@ -22,7 +22,9 @@ if (process.platform === 'linux' && !process.env.SOUNDBOARD_WAYLAND && !process.
 
 let win;
 const failed = new Set(); // hotkeys the OS refused
-let board = { sounds: [] }; // [{ id, name, file, hotkey }]
+let board = { sounds: [] }; // [{ id, name, file, hotkey }], settings
+const DEFAULTS = { overlap: true, fadeIn: false, fadeOut: false, background: true };
+const settings = () => ({ ...DEFAULTS, ...(board.settings || {}) });
 
 function loadBoard() {
   try { board = JSON.parse(fs.readFileSync(boardFile(), 'utf8')); } catch { board = { sounds: [] }; }
@@ -48,6 +50,7 @@ function view() {
 function registerHotkeys() {
   globalShortcut.unregisterAll();
   failed.clear();
+  if (!settings().background) return; // hotkeys only while SoundBoard is focused (handled in the window)
   for (const s of board.sounds) {
     if (!s.hotkey) continue;
     let ok = false;
@@ -69,11 +72,12 @@ function createWindow() {
 const find = (id) => board.sounds.find((s) => s.id === id);
 
 ipcMain.handle('board:get', () => view());
-ipcMain.handle('settings:get', () => ({ overlap: true, ...(board.settings || {}) }));
+ipcMain.handle('settings:get', () => settings());
 ipcMain.handle('settings:set', (_e, patch) => {
-  board.settings = { overlap: true, ...(board.settings || {}) };
-  if (typeof patch?.overlap === 'boolean') board.settings.overlap = patch.overlap;
+  board.settings = settings();
+  for (const k of ['overlap', 'fadeIn', 'fadeOut', 'background']) if (typeof patch?.[k] === 'boolean') board.settings[k] = patch[k];
   saveBoard();
+  if ('background' in (patch || {})) registerHotkeys();
   return board.settings;
 });
 

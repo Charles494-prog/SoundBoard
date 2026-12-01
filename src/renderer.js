@@ -1,7 +1,8 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 let sounds = [];
-let settings = { overlap: true };
+let settings = { overlap: true, fadeIn: false, fadeOut: false, background: true };
+const FADE = 600; // ms
 const players = new Map(); // id -> HTMLAudioElement currently playing
 
 // ---------- rendering ----------
@@ -43,6 +44,19 @@ function tile(s) {
 const pretty = (a) => (a || '').replace(/CommandOrControl|Control/g, 'Ctrl').replace(/\+/g, ' + ');
 
 // ---------- playback ----------
+// smooth volume ramp; resolves when done (or immediately if replaced by a newer ramp)
+function ramp(a, to, ms) {
+  return new Promise((done) => {
+    const from = a.volume, t0 = performance.now(), token = (a._ramp = {});
+    (function step(now) {
+      if (a._ramp !== token) return done();
+      const k = Math.min(1, (now - t0) / ms);
+      a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      k < 1 ? requestAnimationFrame(step) : done();
+    })(t0);
+  });
+}
+
 function toggle(id) {
   if (players.has(id)) return stop(id);
   const s = sounds.find((x) => x.id === id);
@@ -53,15 +67,35 @@ function toggle(id) {
   const el = () => document.querySelector(`.tile[data-id="${id}"]`);
   el()?.classList.add('playing');
   const bar = () => el()?.querySelector('.tile-progress i');
-  a.addEventListener('timeupdate', () => { const b = bar(); if (b && a.duration) b.style.width = (a.currentTime / a.duration) * 100 + '%'; });
-  a.addEventListener('ended', () => stop(id));
-  a.addEventListener('error', () => { stop(id); toast(`Could not play "${s.name}".`, true); });
-  a.play().catch(() => stop(id));
+  a.addEventListener('timeupdate', () => {
+    const b = bar(); if (b && a.duration) b.style.width = (a.currentTime / a.duration) * 100 + '%';
+    // fade out as the sound reaches its end
+    if (settings.fadeOut && a.duration && !a._ending && a.duration - a.currentTime <= FADE / 1000 && a.duration > (FADE / 1000) * 2) {
+      a._ending = true; ramp(a, 0, (a.duration - a.currentTime) * 1000);
+    }
+  });
+  a.addEventListener('ended', () => finish(id, a));
+  a.addEventListener('error', () => { finish(id, a); toast(`Could not play "${s.name}".`, true); });
+  if (settings.fadeIn) a.volume = 0;
+  a.play().then(() => { if (settings.fadeIn) ramp(a, 1, FADE); }).catch(() => finish(id, a));
 }
 
+// stop by the user: fade out first if that is switched on
 function stop(id) {
   const a = players.get(id);
-  if (a) { a.pause(); a.src = ''; players.delete(id); }
+  if (!a) return finish(id, null);
+  players.delete(id); // so a new click can start it again right away
+  clearTile(id);
+  if (settings.fadeOut && !a.paused) ramp(a, 0, FADE).then(() => { a.pause(); a.src = ''; });
+  else { a.pause(); a.src = ''; }
+}
+function finish(id, a) {
+  if (a && players.get(id) !== a) return; // an older copy of this sound
+  if (a) { a.pause(); a.src = ''; }
+  players.delete(id);
+  clearTile(id);
+}
+function clearTile(id) {
   const t = document.querySelector(`.tile[data-id="${id}"]`);
   if (t) { t.classList.remove('playing'); const b = t.querySelector('.tile-progress i'); if (b) b.style.width = '0'; }
 }
@@ -107,7 +141,6 @@ function toAccel(e) {
   if (e.shiftKey) mods.push('Shift');
   if (e.metaKey) mods.push('Super');
   const fn = /^F\d{1,2}$/.test(key) || key.startsWith('num') || ['Insert', 'Home', 'End', 'PageUp', 'PageDown', 'Pause'].includes(key);
-  if (!mods.length && !fn) return null; // a bare letter would hijack typing everywhere
   return [...mods, key].join('+');
 }
 
@@ -126,8 +159,12 @@ $('keyDlg').addEventListener('keydown', (e) => {
   e.preventDefault();
   const a = toAccel(e);
   if (a === '') return;
-  if (a === null) { $('keyPreview').textContent = 'Add Ctrl, Alt or Shift (or use F1–F12)'; $('keyPreview').classList.remove('set'); $('keySave').disabled = true; return; }
   keyAccel = a;
+  const single = !a.includes('+') && !/^F\d{1,2}$/.test(a);
+  $('keyHint').classList.toggle('warn', single && settings.background);
+  $('keyHint').textContent = single && settings.background
+    ? `"${a}" alone will play this sound every time you type ${a} in any program while background hotkeys are on.`
+    : 'Any key works, alone or with Ctrl, Alt or Shift.';
   $('keyPreview').textContent = pretty(a);
   $('keyPreview').classList.add('set');
   $('keySave').disabled = false;
@@ -164,14 +201,24 @@ document.addEventListener('keydown', (e) => {
   // in-app fallback: hotkeys also fire while SoundBoard has focus (covers ones the OS refused globally)
   const a = toAccel(e);
   if (!a) return;
-  const s = sounds.find((x) => x.hotkey === a && !x.hotkeyOk);
+  const s = sounds.find((x) => x.hotkey === a && (!settings.background || !x.hotkeyOk));
   if (s) { e.preventDefault(); toggle(s.id); }
 });
 sb.onPlay((id) => toggle(id));
 
 sb.get().then((b) => { sounds = b; render(); });
-sb.getSettings().then((s) => { settings = s; $('overlap').checked = s.overlap; });
-$('overlap').addEventListener('change', async (e) => {
-  settings = await sb.setSettings({ overlap: e.target.checked });
-  toast(settings.overlap ? 'Sounds can play on top of each other.' : 'Starting a sound now stops the others.');
-});
+const KEYS = ['overlap', 'fadeIn', 'fadeOut', 'background'];
+const MSG = {
+  overlap: (v) => (v ? 'Sounds can play on top of each other.' : 'Starting a sound now stops the others.'),
+  fadeIn: (v) => (v ? 'Sounds fade in.' : 'Sounds start at full volume.'),
+  fadeOut: (v) => (v ? 'Sounds fade out.' : 'Sounds stop instantly.'),
+  background: (v) => (v ? 'Hotkeys work even when SoundBoard is in the background.' : 'Hotkeys only work while SoundBoard is in front.'),
+};
+sb.getSettings().then((s) => { settings = s; KEYS.forEach((k) => { $(k).checked = s[k]; }); });
+KEYS.forEach((k) => $(k).addEventListener('change', async (e) => {
+  settings = await sb.setSettings({ [k]: e.target.checked });
+  if (k === 'background') { sounds = await sb.get(); render(); }
+  toast(MSG[k](settings[k]));
+}));
+$('openSettings').onclick = () => $('setDlg').showModal();
+$('setClose').onclick = () => $('setDlg').close();

@@ -10,11 +10,7 @@
   <header class="bar">
     <h1>SoundBoard</h1>
     <div class="bar-actions">
-      <label class="switch" title="When off, starting a sound stops the one that is playing">
-        <input type="checkbox" id="overlap" role="switch">
-        <span class="switch-track"><span class="switch-knob"></span></span>
-        <span class="switch-label">Overlap sounds</span>
-      </label>
+      <button type="button" class="btn ghost" id="openSettings" title="Settings">Settings</button>
       <button type="button" class="btn ghost" id="stopAll" title="Stop all sounds (Esc)">Stop all</button>
       <button type="button" class="btn primary" id="add">Add sound</button>
     </div>
@@ -35,13 +31,26 @@
     <p class="dlg-title" id="keyTitle">Set hotkey</p>
     <p class="dlg-text">Press the key combination for <b id="keyFor"></b>.</p>
     <div class="key-preview" id="keyPreview">Waiting for keys…</div>
-    <p class="dlg-hint">Use a modifier (Ctrl, Alt, Shift) with a key, or a function key like F5.</p>
+    <p class="dlg-hint" id="keyHint">Any key works, alone or with Ctrl, Alt or Shift.</p>
     <div class="dlg-actions">
       <button type="button" class="btn ghost" id="keyClear">Remove hotkey</button>
       <span class="spacer"></span>
       <button type="button" class="btn ghost" id="keyCancel">Cancel</button>
       <button type="button" class="btn primary" id="keySave" disabled>Save</button>
     </div>
+  </dialog>
+
+  <dialog id="setDlg" aria-labelledby="setTitle">
+    <p class="dlg-title" id="setTitle">Settings</p>
+    <label class="setting"><span class="setting-text"><b>Overlap sounds</b><small>Off: starting a sound stops the one that is playing.</small></span>
+      <input type="checkbox" id="overlap" role="switch"><span class="switch-track"><span class="switch-knob"></span></span></label>
+    <label class="setting"><span class="setting-text"><b>Fade in</b><small>Sounds start softly instead of at full volume.</small></span>
+      <input type="checkbox" id="fadeIn" role="switch"><span class="switch-track"><span class="switch-knob"></span></span></label>
+    <label class="setting"><span class="setting-text"><b>Fade out</b><small>Sounds fade away when stopped or near the end.</small></span>
+      <input type="checkbox" id="fadeOut" role="switch"><span class="switch-track"><span class="switch-knob"></span></span></label>
+    <label class="setting"><span class="setting-text"><b>Hotkeys work in the background</b><small>Off: hotkeys only work while SoundBoard is the window in front.</small></span>
+      <input type="checkbox" id="background" role="switch"><span class="switch-track"><span class="switch-knob"></span></span></label>
+    <div class="dlg-actions"><span class="spacer"></span><button type="button" class="btn primary" id="setClose">Done</button></div>
   </dialog>
 
   <template id="tileTpl">
