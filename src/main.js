@@ -69,6 +69,13 @@ function createWindow() {
 const find = (id) => board.sounds.find((s) => s.id === id);
 
 ipcMain.handle('board:get', () => view());
+ipcMain.handle('settings:get', () => ({ overlap: true, ...(board.settings || {}) }));
+ipcMain.handle('settings:set', (_e, patch) => {
+  board.settings = { overlap: true, ...(board.settings || {}) };
+  if (typeof patch?.overlap === 'boolean') board.settings.overlap = patch.overlap;
+  saveBoard();
+  return board.settings;
+});
 
 ipcMain.handle('sound:add', async () => {
   const r = await dialog.showOpenDialog(win, {

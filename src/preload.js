@@ -2,6 +2,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('sb', {
   get: () => ipcRenderer.invoke('board:get'),
+  getSettings: () => ipcRenderer.invoke('settings:get'),
+  setSettings: (patch) => ipcRenderer.invoke('settings:set', patch),
   add: () => ipcRenderer.invoke('sound:add'),
   replace: (id) => ipcRenderer.invoke('sound:replace', id),
   rename: (id, name) => ipcRenderer.invoke('sound:rename', id, name),

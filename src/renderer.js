@@ -1,6 +1,7 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 let sounds = [];
+let settings = { overlap: true };
 const players = new Map(); // id -> HTMLAudioElement currently playing
 
 // ---------- rendering ----------
@@ -46,6 +47,7 @@ function toggle(id) {
   if (players.has(id)) return stop(id);
   const s = sounds.find((x) => x.id === id);
   if (!s || !s.url) return toast(`"${s ? s.name : 'Sound'}" has no file. Use Replace MP3.`, true);
+  if (!settings.overlap) stopAll(); // one sound at a time
   const a = new Audio(s.url);
   players.set(id, a);
   const el = () => document.querySelector(`.tile[data-id="${id}"]`);
@@ -168,3 +170,8 @@ document.addEventListener('keydown', (e) => {
 sb.onPlay((id) => toggle(id));
 
 sb.get().then((b) => { sounds = b; render(); });
+sb.getSettings().then((s) => { settings = s; $('overlap').checked = s.overlap; });
+$('overlap').addEventListener('change', async (e) => {
+  settings = await sb.setSettings({ overlap: e.target.checked });
+  toast(settings.overlap ? 'Sounds can play on top of each other.' : 'Starting a sound now stops the others.');
+});

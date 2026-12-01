@@ -10,6 +10,11 @@
   <header class="bar">
     <h1>SoundBoard</h1>
     <div class="bar-actions">
+      <label class="switch" title="When off, starting a sound stops the one that is playing">
+        <input type="checkbox" id="overlap" role="switch">
+        <span class="switch-track"><span class="switch-knob"></span></span>
+        <span class="switch-label">Overlap sounds</span>
+      </label>
       <button type="button" class="btn ghost" id="stopAll" title="Stop all sounds (Esc)">Stop all</button>
       <button type="button" class="btn primary" id="add">Add sound</button>
     </div>
